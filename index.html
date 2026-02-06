@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Intervention Optimizer</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --green: #16a34a;
+    --green-light: #dcfce7;
+    --gray: #9ca3af;
+    --gray-light: #f3f4f6;
+    --gray-dark: #4b5563;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+    --red: #dc2626;
+    --bg: #ffffff;
+    --text: #111827;
+    --text-secondary: #6b7280;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: var(--gray-light);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 12px; }
+  h3 { font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+
+  .screen {
+    display: none;
+    animation: fadeIn 0.35s ease;
+  }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 28px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--primary);
+    border: 2px solid var(--primary);
+  }
+  .btn-secondary:hover { background: #eff6ff; }
+
+  .btn-group { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+
+  /* Screen 1 */
+  .welcome-icon {
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+  }
+  .info-box {
+    background: #eff6ff;
+    border-left: 4px solid var(--primary);
+    padding: 14px 16px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin: 16px 0;
+    font-size: 0.925rem;
+    color: var(--gray-dark);
+  }
+
+  /* Screen 2 */
+  .budget-control {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .budget-control label { font-weight: 600; flex-shrink: 0; }
+  .budget-control input[type="range"] { flex: 1; min-width: 180px; }
+  .budget-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary);
+    min-width: 36px;
+    text-align: center;
+  }
+
+  .intervention-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-light);
+  }
+  .intervention-row:last-child { border-bottom: none; }
+  .intervention-row.dimmed { opacity: 0.5; }
+
+  .intervention-name {
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+
+  .qaly-badge {
+    background: var(--amber-light);
+    color: var(--amber);
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+  .qaly-badge.zero {
+    background: var(--gray-light);
+    color: var(--gray);
+  }
+
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .slider-group input[type="range"] { width: 100px; }
+  .slider-val {
+    font-weight: 600;
+    font-size: 0.9rem;
+    min-width: 20px;
+    text-align: center;
+    color: var(--gray-dark);
+  }
+
+  /* Screen 3 */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--gray-light);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .stat-value.green { color: var(--green); }
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .budget-bar-container {
+    background: var(--gray-light);
+    border-radius: 8px;
+    height: 28px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 20px;
+  }
+  .budget-bar-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 8px;
+    width: 0;
+    transition: width 0.8s ease;
+  }
+  .budget-bar-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .chart-container { margin-bottom: 20px; }
+  .chart-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+  }
+  .chart-label {
+    width: 180px;
+    flex-shrink: 0;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chart-bar-bg {
+    flex: 1;
+    background: var(--gray-light);
+    border-radius: 4px;
+    height: 22px;
+    overflow: hidden;
+  }
+  .chart-bar {
+    height: 100%;
+    border-radius: 4px;
+    width: 0;
+    transition: width 0.7s ease;
+  }
+  .chart-bar.selected { background: var(--green); }
+  .chart-bar.not-selected { background: var(--gray); }
+  .chart-qaly {
+    width: 50px;
+    flex-shrink: 0;
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+
+  .result-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gray-light);
+  }
+  .result-item:last-child { border-bottom: none; }
+  .result-item.dimmed { opacity: 0.5; }
+
+  .check-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .check-icon.yes { background: var(--green-light); color: var(--green); }
+  .check-icon.no { background: var(--gray-light); color: var(--gray); }
+
+  .result-details {
+    display: flex;
+    gap: 12px;
+    margin-left: auto;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+  .result-details span { white-space: nowrap; }
+
+  .note {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-top: 12px;
+    font-style: italic;
+  }
+
+  .empty-message {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-secondary);
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    h1 { font-size: 1.4rem; }
+    .container { padding: 16px 12px; }
+    .card { padding: 16px; }
+    .intervention-row {
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    .slider-group { grid-column: 1 / -1; }
+    .slider-group input[type="range"] { flex: 1; width: auto; }
+    .chart-label { width: 120px; font-size: 0.78rem; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .budget-control { flex-direction: column; align-items: flex-start; }
+    .budget-control input[type="range"] { width: 100%; }
+  }
+
+  /* Slider styling */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: #ddd;
+    border-radius: 3px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--primary);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: var(--primary);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
+  input[type="range"]:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  input[type="range"]:disabled::-webkit-slider-thumb { background: var(--gray); }
+  input[type="range"]:disabled::-moz-range-thumb { background: var(--gray); }
+
+  input[type="range"]:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Screen 1: Welcome -->
+  <div id="screen-welcome" class="screen active">
+    <div class="card">
+      <div class="welcome-icon" aria-hidden="true">&#9829;</div>
+      <h1>Health Intervention Optimizer</h1>
+      <p>Find the best health changes for <strong>your</strong> life, based on science and your personal energy.</p>
+
+      <div class="info-box">
+        <strong>What is a QALY?</strong><br>
+        A Quality-Adjusted Life Year (QALY) measures how much a health intervention improves your life &mdash; combining both extra years lived and better quality of life. One QALY equals one year of perfect health gained.
+      </div>
+
+      <h3>How this tool works</h3>
+      <ol style="margin-left:18px; color: var(--gray-dark); font-size: 0.925rem;">
+        <li style="margin-bottom:6px;">You set an <strong>energy budget</strong> &mdash; how much capacity you have for health changes right now.</li>
+        <li style="margin-bottom:6px;">You rate how <strong>difficult</strong> each intervention would be for you personally (1 = easy, 10 = very hard).</li>
+        <li>The tool finds the combination of interventions that gives you the <strong>most health benefit</strong> within your energy budget.</li>
+      </ol>
+
+      <div class="btn-group" style="justify-content:center;">
+        <button class="btn btn-primary" onclick="showScreen('screen-input')">Get Started</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 2: Input -->
+  <div id="screen-input" class="screen">
+    <div class="card">
+      <h2>Your Energy Budget</h2>
+      <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:14px;">
+        How much energy do you have to invest in health changes right now?
+      </p>
+      <div class="budget-control">
+        <label for="energy-slider">Energy</label>
+        <input type="range" id="energy-slider" min="10" max="50" value="30"
+               aria-label="Energy budget from 10 to 50">
+        <span class="budget-value" id="energy-value">30</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rate Your Difficulty</h2>
+      <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:14px;">
+        How hard would each change be for you? (1 = easy, 10 = very hard)
+      </p>
+      <div id="interventions-list"></div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-secondary" onclick="showScreen('screen-welcome')">Back</button>
+      <button class="btn btn-primary" onclick="runOptimizer()">Optimize My Plan</button>
+    </div>
+  </div>
+
+  <!-- Screen 3: Results -->
+  <div id="screen-results" class="screen">
+    <div class="card" aria-live="polite">
+      <h2>Your Optimized Plan</h2>
+
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <h3>Energy Budget</h3>
+      <div class="budget-bar-container">
+        <div class="budget-bar-fill" id="budget-bar-fill"></div>
+        <div class="budget-bar-label" id="budget-bar-label"></div>
+      </div>
+
+      <h3>Interventions by QALY Impact</h3>
+      <div class="chart-container" id="chart-container"></div>
+    </div>
+
+    <div class="card" id="selected-card">
+      <h3 style="color:var(--green);">Recommended Interventions</h3>
+      <div id="selected-list"></div>
+    </div>
+
+    <div class="card" id="not-selected-card">
+      <h3>Not Selected</h3>
+      <div id="not-selected-list"></div>
+    </div>
+
+    <p class="note" id="zero-note">
+      Note: Interventions with 0 QALYs (Taking a multivitamin, Moderate to No Drinking) were excluded from optimization as they show no measurable QALY benefit in the data.
+    </p>
+
+    <div class="btn-group">
+      <button class="btn btn-secondary" onclick="showScreen('screen-input')">Adjust Inputs</button>
+      <button class="btn btn-secondary" onclick="startOver()">Start Over</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const INTERVENTIONS = [
+  { name: "Moderate Exercise", qaly: 1.3 },
+  { name: "Quitting Smoking", qaly: 3.5 },
+  { name: "Moderate to No Drinking", qaly: 0 },
+  { name: "Heavy to Moderate Drinking", qaly: 2.0 },
+  { name: "Regular Mammography", qaly: 1.7 },
+  { name: "Taking a multivitamin", qaly: 0 },
+  { name: "Avoid ultraprocessed foods", qaly: 0.5 },
+  { name: "Colon Cancer Screening", qaly: 1.2 },
+  { name: "Optimizing protein", qaly: 0.25 },
+  { name: "30 grams of fiber per day", qaly: 0.75 }
+];
+
+const DEFAULT_DIFFICULTY = 5;
+
+function init() {
+  const list = document.getElementById("interventions-list");
+  list.innerHTML = "";
+
+  INTERVENTIONS.forEach((item, i) => {
+    const isZero = item.qaly === 0;
+    const row = document.createElement("div");
+    row.className = "intervention-row" + (isZero ? " dimmed" : "");
+
+    row.innerHTML =
+      '<div class="intervention-name">' + escapeHtml(item.name) + '</div>' +
+      '<span class="qaly-badge' + (isZero ? ' zero' : '') + '">' +
+        item.qaly.toFixed(1) + ' QALY' +
+      '</span>' +
+      '<div class="slider-group">' +
+        '<input type="range" id="diff-' + i + '" min="1" max="10" value="' + DEFAULT_DIFFICULTY + '"' +
+          ' aria-label="Difficulty for ' + escapeHtml(item.name) + '"' +
+          (isZero ? ' disabled' : '') +
+          ' oninput="updateDiffVal(' + i + ')">' +
+        '<span class="slider-val" id="diff-val-' + i + '">' + DEFAULT_DIFFICULTY + '</span>' +
+      '</div>';
+
+    list.appendChild(row);
+  });
+
+  document.getElementById("energy-slider").addEventListener("input", function() {
+    document.getElementById("energy-value").textContent = this.value;
+  });
+}
+
+function escapeHtml(str) {
+  var d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function updateDiffVal(i) {
+  document.getElementById("diff-val-" + i).textContent =
+    document.getElementById("diff-" + i).value;
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(function(s) {
+    s.classList.remove("active");
+  });
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+
+function startOver() {
+  document.getElementById("energy-slider").value = 30;
+  document.getElementById("energy-value").textContent = "30";
+  INTERVENTIONS.forEach(function(item, i) {
+    var slider = document.getElementById("diff-" + i);
+    slider.value = DEFAULT_DIFFICULTY;
+    document.getElementById("diff-val-" + i).textContent = DEFAULT_DIFFICULTY;
+  });
+  showScreen("screen-welcome");
+}
+
+function runOptimizer() {
+  var capacity = parseInt(document.getElementById("energy-slider").value);
+
+  // Gather items with QALY > 0
+  var items = [];
+  INTERVENTIONS.forEach(function(item, i) {
+    if (item.qaly > 0) {
+      items.push({
+        index: i,
+        name: item.name,
+        qaly: item.qaly,
+        weight: parseInt(document.getElementById("diff-" + i).value)
+      });
+    }
+  });
+
+  var n = items.length;
+
+  // 0/1 Knapsack DP
+  // dp[i][w] = max QALY using first i items with capacity w
+  // Use scaled integer QALYs to avoid floating point issues: multiply by 100
+  var dp = [];
+  for (var i = 0; i <= n; i++) {
+    dp[i] = [];
+    for (var w = 0; w <= capacity; w++) {
+      dp[i][w] = 0;
+    }
+  }
+
+  for (var i = 1; i <= n; i++) {
+    var item = items[i - 1];
+    var val = Math.round(item.qaly * 100);
+    var wt = item.weight;
+    for (var w = 0; w <= capacity; w++) {
+      dp[i][w] = dp[i - 1][w];
+      if (wt <= w && dp[i - 1][w - wt] + val > dp[i][w]) {
+        dp[i][w] = dp[i - 1][w - wt] + val;
+      }
+    }
+  }
+
+  // Backtrack to find selected items
+  var selected = [];
+  var w = capacity;
+  for (var i = n; i > 0; i--) {
+    if (dp[i][w] !== dp[i - 1][w]) {
+      selected.push(items[i - 1].index);
+      w -= items[i - 1].weight;
+    }
+  }
+
+  renderResults(selected, capacity);
+  showScreen("screen-results");
+}
+
+function renderResults(selectedIndices, capacity) {
+  var selectedSet = {};
+  selectedIndices.forEach(function(idx) { selectedSet[idx] = true; });
+
+  var totalQaly = 0;
+  var totalEnergy = 0;
+  selectedIndices.forEach(function(idx) {
+    totalQaly += INTERVENTIONS[idx].qaly;
+    totalEnergy += parseInt(document.getElementById("diff-" + idx).value);
+  });
+
+  // Stats
+  var statsHtml =
+    '<div class="stat-card">' +
+      '<div class="stat-value green">+' + totalQaly.toFixed(2) + '</div>' +
+      '<div class="stat-label">QALYs Gained</div>' +
+    '</div>' +
+    '<div class="stat-card">' +
+      '<div class="stat-value">' + totalEnergy + ' / ' + capacity + '</div>' +
+      '<div class="stat-label">Energy Used</div>' +
+    '</div>' +
+    '<div class="stat-card">' +
+      '<div class="stat-value">' + (capacity - totalEnergy) + '</div>' +
+      '<div class="stat-label">Energy Remaining</div>' +
+    '</div>';
+  document.getElementById("stats-grid").innerHTML = statsHtml;
+
+  // Budget bar
+  var pct = capacity > 0 ? Math.round((totalEnergy / capacity) * 100) : 0;
+  var fill = document.getElementById("budget-bar-fill");
+  fill.style.width = "0";
+  document.getElementById("budget-bar-label").textContent =
+    totalEnergy + " / " + capacity + " energy used";
+  setTimeout(function() { fill.style.width = pct + "%"; }, 50);
+
+  // Chart: sort by QALY descending, exclude zero-QALY
+  var maxQaly = 0;
+  INTERVENTIONS.forEach(function(item) {
+    if (item.qaly > maxQaly) maxQaly = item.qaly;
+  });
+
+  var chartItems = [];
+  INTERVENTIONS.forEach(function(item, i) {
+    if (item.qaly > 0) {
+      chartItems.push({ index: i, name: item.name, qaly: item.qaly });
+    }
+  });
+  chartItems.sort(function(a, b) { return b.qaly - a.qaly; });
+
+  var chartHtml = "";
+  chartItems.forEach(function(ci) {
+    var isSel = selectedSet[ci.index];
+    var barPct = maxQaly > 0 ? (ci.qaly / maxQaly) * 100 : 0;
+    chartHtml +=
+      '<div class="chart-row">' +
+        '<div class="chart-label">' + escapeHtml(ci.name) + '</div>' +
+        '<div class="chart-bar-bg">' +
+          '<div class="chart-bar ' + (isSel ? 'selected' : 'not-selected') + '"' +
+            ' data-width="' + barPct + '"></div>' +
+        '</div>' +
+        '<div class="chart-qaly" style="color:' + (isSel ? 'var(--green)' : 'var(--gray)') + '">' +
+          ci.qaly.toFixed(1) +
+        '</div>' +
+      '</div>';
+  });
+  document.getElementById("chart-container").innerHTML = chartHtml;
+
+  // Animate chart bars
+  setTimeout(function() {
+    document.querySelectorAll(".chart-bar").forEach(function(bar) {
+      bar.style.width = bar.getAttribute("data-width") + "%";
+    });
+  }, 50);
+
+  // Selected list
+  var selHtml = "";
+  if (selectedIndices.length === 0) {
+    selHtml = '<div class="empty-message">No interventions fit within your energy budget. Try increasing your budget or lowering difficulty ratings.</div>';
+  } else {
+    chartItems.forEach(function(ci) {
+      if (selectedSet[ci.index]) {
+        var diff = parseInt(document.getElementById("diff-" + ci.index).value);
+        selHtml +=
+          '<div class="result-item">' +
+            '<div class="check-icon yes">&#10003;</div>' +
+            '<div>' + escapeHtml(ci.name) + '</div>' +
+            '<div class="result-details">' +
+              '<span class="qaly-badge">' + ci.qaly.toFixed(1) + ' QALY</span>' +
+              '<span style="color:var(--text-secondary)">Cost: ' + diff + '</span>' +
+            '</div>' +
+          '</div>';
+      }
+    });
+  }
+  document.getElementById("selected-list").innerHTML = selHtml;
+
+  // Not selected list
+  var notSelHtml = "";
+  var hasNotSelected = false;
+  chartItems.forEach(function(ci) {
+    if (!selectedSet[ci.index]) {
+      hasNotSelected = true;
+      var diff = parseInt(document.getElementById("diff-" + ci.index).value);
+      notSelHtml +=
+        '<div class="result-item dimmed">' +
+          '<div class="check-icon no">&mdash;</div>' +
+          '<div>' + escapeHtml(ci.name) + '</div>' +
+          '<div class="result-details">' +
+            '<span class="qaly-badge zero">' + ci.qaly.toFixed(1) + ' QALY</span>' +
+            '<span style="color:var(--text-secondary)">Cost: ' + diff + '</span>' +
+          '</div>' +
+        '</div>';
+    }
+  });
+  if (!hasNotSelected) {
+    notSelHtml = '<div class="empty-message">All beneficial interventions were selected!</div>';
+  }
+  document.getElementById("not-selected-list").innerHTML = notSelHtml;
+}
+
+init();
+</script>
+
+</body>
+</html>
