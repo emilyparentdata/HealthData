@@ -132,6 +132,24 @@
   }
   .intervention-row:last-child { border-bottom: none; }
   .intervention-row.dimmed { opacity: 0.5; }
+  .intervention-row.low-risk { opacity: 0.45; }
+
+  .low-risk-toggle {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+  .low-risk-toggle input[type="checkbox"] {
+    accent-color: var(--green);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
 
   .intervention-name {
     font-weight: 500;
@@ -311,7 +329,7 @@
     }
     .slider-group { grid-column: 1 / -1; }
     .slider-group input[type="range"] { flex: 1; width: auto; }
-    .chart-label { width: 120px; font-size: 0.78rem; }
+    .chart-label { width: 130px; font-size: 0.72rem; }
     .stats-grid { grid-template-columns: 1fr 1fr; }
     .budget-control { flex-direction: column; align-items: flex-start; }
     .budget-control input[type="range"] { width: 100%; }
@@ -393,9 +411,13 @@
       </p>
       <div class="budget-control">
         <label for="energy-slider">Energy</label>
-        <input type="range" id="energy-slider" min="10" max="50" value="30"
-               aria-label="Energy budget from 10 to 50">
-        <span class="budget-value" id="energy-value">30</span>
+        <input type="range" id="energy-slider" min="0" max="20" value="10"
+               aria-label="Energy budget from 0 to 20">
+        <span class="budget-value" id="energy-value">10</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--text-secondary); margin-top:6px;">
+        <span style="max-width:45%;">I have no ability to invest in my health right now</span>
+        <span style="max-width:45%; text-align:right;">This is the most important thing to me and I'm ready to put my all in</span>
       </div>
     </div>
 
@@ -440,9 +462,7 @@
       <div id="not-selected-list"></div>
     </div>
 
-    <p class="note" id="zero-note">
-      Note: Interventions with 0 QALYs (Taking a multivitamin, Moderate to No Drinking) were excluded from optimization as they show no measurable QALY benefit in the data.
-    </p>
+    <p class="note" id="low-risk-note"></p>
 
     <div class="btn-group">
       <button class="btn btn-secondary" onclick="showScreen('screen-input')">Adjust Inputs</button>
@@ -454,16 +474,19 @@
 
 <script>
 const INTERVENTIONS = [
-  { name: "Moderate Exercise", qaly: 1.3 },
+  { name: "Add Moderate Exercise", qaly: 1.3 },
   { name: "Quitting Smoking", qaly: 3.5 },
-  { name: "Moderate to No Drinking", qaly: 0 },
+  { name: "Moderate to No Drinking", qaly: 0.05 },
   { name: "Heavy to Moderate Drinking", qaly: 2.0 },
   { name: "Regular Mammography", qaly: 1.7 },
-  { name: "Taking a multivitamin", qaly: 0 },
+  { name: "Taking a multivitamin", qaly: 0.002 },
   { name: "Avoid ultraprocessed foods", qaly: 0.5 },
   { name: "Colon Cancer Screening", qaly: 1.2 },
   { name: "Optimizing protein", qaly: 0.25 },
-  { name: "30 grams of fiber per day", qaly: 0.75 }
+  { name: "30 grams of fiber per day", qaly: 0.75 },
+  { name: "Weight Loss: Obesity (BMI > 30) to Overweight (BMI 25-30)", qaly: 1.3 },
+  { name: "Weight Loss: Overweight (BMI 25-30) to Normal Weight (BMI <25)", qaly: 0.05 },
+  { name: "Five Year CT Scan for Former Smokers", qaly: 0.3 }
 ];
 
 const DEFAULT_DIFFICULTY = 5;
@@ -473,22 +496,25 @@ function init() {
   list.innerHTML = "";
 
   INTERVENTIONS.forEach((item, i) => {
-    const isZero = item.qaly === 0;
     const row = document.createElement("div");
-    row.className = "intervention-row" + (isZero ? " dimmed" : "");
+    row.className = "intervention-row";
+    row.id = "row-" + i;
 
     row.innerHTML =
       '<div class="intervention-name">' + escapeHtml(item.name) + '</div>' +
-      '<span class="qaly-badge' + (isZero ? ' zero' : '') + '">' +
-        item.qaly.toFixed(1) + ' QALY' +
+      '<span class="qaly-badge">' +
+        item.qaly.toFixed(2) + ' QALY' +
       '</span>' +
-      '<div class="slider-group">' +
+      '<div class="slider-group" id="slider-group-' + i + '">' +
         '<input type="range" id="diff-' + i + '" min="1" max="10" value="' + DEFAULT_DIFFICULTY + '"' +
           ' aria-label="Difficulty for ' + escapeHtml(item.name) + '"' +
-          (isZero ? ' disabled' : '') +
           ' oninput="updateDiffVal(' + i + ')">' +
         '<span class="slider-val" id="diff-val-' + i + '">' + DEFAULT_DIFFICULTY + '</span>' +
-      '</div>';
+      '</div>' +
+      '<label class="low-risk-toggle">' +
+        '<input type="checkbox" id="lowrisk-' + i + '" onchange="toggleLowRisk(' + i + ')">' +
+        "I'm already low risk here" +
+      '</label>';
 
     list.appendChild(row);
   });
@@ -509,6 +535,19 @@ function updateDiffVal(i) {
     document.getElementById("diff-" + i).value;
 }
 
+function toggleLowRisk(i) {
+  var checked = document.getElementById("lowrisk-" + i).checked;
+  var row = document.getElementById("row-" + i);
+  var slider = document.getElementById("diff-" + i);
+  if (checked) {
+    row.classList.add("low-risk");
+    slider.disabled = true;
+  } else {
+    row.classList.remove("low-risk");
+    slider.disabled = false;
+  }
+}
+
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach(function(s) {
     s.classList.remove("active");
@@ -518,12 +557,15 @@ function showScreen(id) {
 }
 
 function startOver() {
-  document.getElementById("energy-slider").value = 30;
-  document.getElementById("energy-value").textContent = "30";
+  document.getElementById("energy-slider").value = 10;
+  document.getElementById("energy-value").textContent = "10";
   INTERVENTIONS.forEach(function(item, i) {
     var slider = document.getElementById("diff-" + i);
     slider.value = DEFAULT_DIFFICULTY;
+    slider.disabled = false;
     document.getElementById("diff-val-" + i).textContent = DEFAULT_DIFFICULTY;
+    document.getElementById("lowrisk-" + i).checked = false;
+    document.getElementById("row-" + i).classList.remove("low-risk");
   });
   showScreen("screen-welcome");
 }
@@ -531,10 +573,11 @@ function startOver() {
 function runOptimizer() {
   var capacity = parseInt(document.getElementById("energy-slider").value);
 
-  // Gather items with QALY > 0
+  // Gather items that are not marked as "already low risk"
   var items = [];
   INTERVENTIONS.forEach(function(item, i) {
-    if (item.qaly > 0) {
+    var isLowRisk = document.getElementById("lowrisk-" + i).checked;
+    if (!isLowRisk) {
       items.push({
         index: i,
         name: item.name,
@@ -618,15 +661,17 @@ function renderResults(selectedIndices, capacity) {
     totalEnergy + " / " + capacity + " energy used";
   setTimeout(function() { fill.style.width = pct + "%"; }, 50);
 
-  // Chart: sort by QALY descending, exclude zero-QALY
+  // Chart: sort by QALY descending, exclude low-risk items
   var maxQaly = 0;
-  INTERVENTIONS.forEach(function(item) {
-    if (item.qaly > maxQaly) maxQaly = item.qaly;
+  INTERVENTIONS.forEach(function(item, i) {
+    var isLowRisk = document.getElementById("lowrisk-" + i).checked;
+    if (!isLowRisk && item.qaly > maxQaly) maxQaly = item.qaly;
   });
 
   var chartItems = [];
   INTERVENTIONS.forEach(function(item, i) {
-    if (item.qaly > 0) {
+    var isLowRisk = document.getElementById("lowrisk-" + i).checked;
+    if (!isLowRisk) {
       chartItems.push({ index: i, name: item.name, qaly: item.qaly });
     }
   });
@@ -701,6 +746,23 @@ function renderResults(selectedIndices, capacity) {
     notSelHtml = '<div class="empty-message">All beneficial interventions were selected!</div>';
   }
   document.getElementById("not-selected-list").innerHTML = notSelHtml;
+
+  // Low-risk note
+  var lowRiskNames = [];
+  INTERVENTIONS.forEach(function(item, i) {
+    if (document.getElementById("lowrisk-" + i).checked) {
+      lowRiskNames.push(item.name);
+    }
+  });
+  var noteEl = document.getElementById("low-risk-note");
+  if (lowRiskNames.length > 0) {
+    noteEl.textContent = "Note: " + lowRiskNames.join(", ") +
+      (lowRiskNames.length === 1 ? " was" : " were") +
+      " excluded because you indicated you're already low risk.";
+    noteEl.style.display = "";
+  } else {
+    noteEl.style.display = "none";
+  }
 }
 
 init();
